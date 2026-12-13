@@ -34,7 +34,7 @@
   .mk.sent { background: var(--live); } .mk.scheduled { background: var(--q); }
   .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
   @media (min-width: 760px) {
-    .days { grid-template-columns: repeat(7, 1fr); border-left: 1px solid var(--grid); }
+    .days { grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid var(--grid); }
     .day { display: block; border-right: 1px solid var(--grid); padding: 8px; min-height: 150px; }
     .dname { padding: 0 0 6px; }
     .t { max-width: 100px; }
