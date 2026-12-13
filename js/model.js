@@ -38,7 +38,9 @@
     const notion = {};
     (pipeRows || []).forEach(r => { notion[r.id] = r; });
     const items = (studioRows || []).map(r => {
-      const posts = parse(r.posts, []).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      // Buffer posts on schedule, so a queued post whose time has passed counts as out (until the sync confirms it).
+      const posts = parse(r.posts, []).map(p => (p.st === 'scheduled' && p.at && new Date(p.at) < now ? Object.assign({}, p, { st: 'sent', assumed: true }) : p))
+        .sort((a, b) => String(a.at).localeCompare(String(b.at)));
       const files = parse(r.files, {});
       const n = r.notion ? notion[r.notion] : null;
       const nextPost = posts.find(p => p.st === 'scheduled');
@@ -76,7 +78,8 @@
     const unsched = s.filter(x => x.state === 'none').length;
     const queued = s.filter(x => x.state === 'queued' || x.state === 'partly');
     const nextShort = queued.map(x => x.nextPost).filter(Boolean).sort((a, b) => a - b)[0];
-    if (v.note) return { text: v.note, kind: 'todo', rank: 1, due: new Date(now.getTime() + 864e5) };
+    // A hand-written note in the sheet wins, but only while the video still has work in flight.
+    if (v.note && (!live || queued.length || unsched)) return { text: v.note, kind: 'todo', rank: 1, due: new Date(now.getTime() + 864e5) };
     if (!live) {
       const pub = v.plannedPub;
       const deadline = pub ? mondayBefore(pub) : null;

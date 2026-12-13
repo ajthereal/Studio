@@ -110,3 +110,15 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 16px 48px; display: grid; g
   .next { padding: 14px 18px; font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* App shell extras */
+.status .warn { color: var(--ink); }
+.linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
+.status .linkish { color: var(--live); font-weight: 600; min-height: 0; }
+.foot { max-width: 1100px; margin: 0 auto; padding: 0 16px 32px; color: var(--quiet); font-size: 14px; }
+#sync[aria-busy] svg { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #sync[aria-busy] svg { animation: none; opacity: .5; } }
+.connect .hint { font-size: 14px; margin-top: 12px; }
+.connect .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+body.is-connect .foot { display: none; }
