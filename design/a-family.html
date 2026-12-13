@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio, direction A: Family</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+<header class="top"><h1>Studio</h1><div class="top-side">Synced 07:00</div></header>
+<main id="list"></main>
+<script src="mock-data.js"></script>
+<script src="../js/model.js"></script>
+<script src="../js/view.js"></script>
+<script>
+  StudioView.render(document.getElementById('list'), StudioModel.build(MOCK.studio, MOCK.pipeline, new Date(MOCK.now)));
+</script>
+</body>
+</html>

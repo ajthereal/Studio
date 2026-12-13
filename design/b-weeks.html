@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio, direction B: Week board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #FFFFFF; --ink: #17202B; --quiet: #5E6875; --grid: #E3E8EE; --today: #FFF4D6; --hot: #E8590C; --live: #C92A2A; --q: #1C7ED6; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #12161B; --ink: #E7ECF1; --quiet: #98A2AE; --grid: #262D35; --today: #2B2616; --hot: #FF8A4C; --live: #FF6B6B; --q: #74B4FF; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
+  header { padding: 18px 16px 8px; max-width: 1100px; margin: auto; }
+  h1 { font: 700 34px/1 'Archivo Narrow', sans-serif; margin: 0; letter-spacing: -0.01em; }
+  .ask { margin: 14px 0 0; padding: 12px 14px; border-left: 4px solid var(--hot); background: var(--today); font-weight: 650; }
+  .ask small { display: block; font-weight: 400; color: var(--quiet); margin-top: 2px; }
+  main { max-width: 1100px; margin: auto; padding: 8px 16px 40px; }
+  .week { margin-top: 22px; }
+  .week h2 { font: 700 20px/1.1 'Archivo Narrow', sans-serif; margin: 0 0 8px; display: flex; justify-content: space-between; gap: 10px; }
+  .week h2 span { font: 400 14px -apple-system, sans-serif; color: var(--quiet); text-align: right; }
+  .days { display: grid; border-top: 1px solid var(--grid); }
+  .day { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--grid); min-height: 44px; }
+  .day.is-today { background: var(--today); }
+  .dname { font: 700 15px/1.2 'Archivo Narrow', sans-serif; color: var(--quiet); padding-left: 4px; }
+  .dname b { display: block; font-size: 22px; color: var(--ink); }
+  .items { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+  .it { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--grid); font-size: 13px; max-width: 100%; }
+  .it img { width: 18px; height: 32px; object-fit: cover; border-radius: 3px; }
+  .it.long { font-weight: 700; font-size: 14px; border-color: var(--ink); }
+  .it.long img { width: 48px; height: 27px; }
+  .it.due { border-color: var(--hot); color: var(--hot); font-weight: 700; }
+  .mk { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .mk.sent { background: var(--live); } .mk.scheduled { background: var(--q); }
+  .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  @media (min-width: 760px) {
+    .days { grid-template-columns: repeat(7, 1fr); border-left: 1px solid var(--grid); }
+    .day { display: block; border-right: 1px solid var(--grid); padding: 8px; min-height: 150px; }
+    .dname { padding: 0 0 6px; }
+    .t { max-width: 100px; }
+    .items { flex-direction: column; flex-wrap: nowrap; }
+  }
+</style>
+</head>
+<body>
+<header><h1>Studio</h1><p class="ask" id="ask"></p></header>
+<main id="weeks"></main>
+<script src="mock-data.js"></script>
+<script src="../js/model.js"></script>
+<script>
+  const M = StudioModel, now = new Date(MOCK.now), d = M.build(MOCK.studio, MOCK.pipeline, now);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ev = {};
+  const add = (date, html) => { if (!date) return; const k = M.ymd(date); (ev[k] = ev[k] || []).push(html); };
+  d.videos.forEach(v => {
+    const img = v.thumb ? '<img src="' + esc(v.thumb) + '" alt="">' : '';
+    add(v.pub || v.plannedPub, '<span class="it long">' + img + '<span class="t">' + v.code + ' ' + esc(v.title) + '</span></span>');
+    if (!v.ytid && v.plannedPub) add(M.mondayBefore(v.plannedPub), '<span class="it due">Upload ' + v.code + ' raw</span>');
+    v.shorts.forEach(s => {
+      const seen = {};
+      s.posts.forEach(p => { const k = M.ymd(new Date(p.at)); if (seen[k]) return; seen[k] = 1;
+        add(new Date(p.at), '<span class="it"><span class="mk ' + p.st + '"></span>' + (s.thumb ? '<img src="' + esc(s.thumb) + '" alt="">' : '') + '<span class="t">' + esc(s.title) + '</span></span>'); });
+    });
+  });
+  const top = d.videos[0];
+  document.getElementById('ask').innerHTML = esc(top.step.text) + '<small>' + top.code + ' ' + esc(top.title) + '</small>';
+  let start = M.mondayBefore(new Date('2026-12-01T12:00:00+07:00')); const out = [];
+  for (let w = 0; w < 5; w++) {
+    const days = []; let first, last;
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(start.getTime() + (w * 7 + i) * 864e5); if (!i) first = day; last = day;
+      const k = M.ymd(day), today = k === M.ymd(now);
+      days.push('<div class="day' + (today ? ' is-today' : '') + '"><div class="dname">' + day.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Jakarta' }) + '<b>' + day.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Jakarta' }) + '</b></div><div class="items">' + (ev[k] || []).join('') + '</div></div>');
+    }
+    const vids = d.videos.filter(v => { const p = v.pub || v.plannedPub; return p && p >= first && p <= new Date(last.getTime() + 864e5); });
+    out.push('<section class="week"><h2>' + M.shortDate(first).replace(/^\w+ /, '') + ' to ' + M.shortDate(last).replace(/^\w+ /, '') + '<span>' + (vids.map(v => v.code + ': ' + esc(v.step.text)).join('<br>') || 'No long video this week') + '</span></h2><div class="days">' + days.join('') + '</div></section>');
+  }
+  document.getElementById('weeks').innerHTML = out.join('');
+</script>
+</body>
+</html>

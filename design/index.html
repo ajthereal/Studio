@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio design directions</title>
+<style>
+  body { margin: 0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; background: #ECEEF1; color: #1B2430; padding: 24px; }
+  h1 { margin: 0 0 4px; } p { margin: 0 0 20px; color: #5A6472; }
+  .row { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 40px; }
+  iframe { border: 1px solid #C9CED6; border-radius: 18px; background: #fff; }
+  h2 { margin: 0 0 10px; font-size: 18px; }
+</style>
+</head>
+<body>
+<h1>Studio, three directions</h1>
+<p>Same real data in each, as of Mon 14 Dec, 07:00. A is the one I built.</p>
+<div id="out"></div>
+<script>
+  const d = [['a-family.html', 'A. Family: each video with its shorts under it (picked)'], ['b-weeks.html', 'B. Week board: everything on a calendar'], ['c-focus.html', 'C. One thing: one next step per screen']];
+  const only = new URLSearchParams(location.search).get('d');
+  document.getElementById('out').innerHTML = d.filter(x => !only || x[0][0] === only).map(x => '<h2>' + x[1] + '</h2><div class="row"><iframe src="' + x[0] + '" width="390" height="844" title="' + x[1] + ' on iPhone"></iframe><iframe src="' + x[0] + '" width="1024" height="768" title="' + x[1] + ' on iPad"></iframe></div>').join('');
+</script>
+</body>
+</html>
