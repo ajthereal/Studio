@@ -60,8 +60,8 @@
     }
   }
 
-  function connect(err) {
-    const cfg = D.config() || {};
+  function connect(err, typed) {
+    const cfg = typed || D.config() || {};
     document.body.classList.add('is-connect');
     list.innerHTML =
       '<form class="connect" id="cx" novalidate>' +
@@ -71,18 +71,19 @@
         '<label for="cu">Apps Script address</label>' +
         '<input id="cu" name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(cfg.url || '') + '" required>' +
         '<label for="ct">Secret code</label>' +
-        '<input id="ct" name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(cfg.token || '') + '" required>' +
+        '<input id="ct" name="token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(cfg.token || '') + '" required>' +
         '<p class="hint">They are the same ones in HQ, under Settings, then Sync. If HQ already works in this browser, Studio picks them up by itself.</p>' +
         '<div class="row"><button class="btn btn-primary" type="submit">Connect</button>' +
-        (D.cached() ? '<button class="btn" type="button" data-act="back">Back to videos</button>' : '') + '</div>' +
+        (D.cached() ? '<button class="btn" type="button" data-act="back">Back to videos</button>' : '<a class="btn btn-link" href="?demo">See it with sample data</a>') + '</div>' +
       '</form>';
     setStatus('');
     const f = document.getElementById('cx');
     f.onsubmit = async ev => {
       ev.preventDefault();
       const url = f.url.value.trim(), token = f.token.value.trim();
-      if (!url || !token) return connect('Fill in both the address and the secret code.');
-      try { D.cleanUrl(url); } catch (e) { return connect(e.message); }
+      const typed = { url, token };
+      if (!url || !token) return connect('Fill in both the address and the secret code.', typed);
+      try { D.cleanUrl(url); } catch (e) { return connect(e.message, typed); }
       const btn = f.querySelector('[type=submit]');
       btn.disabled = true; btn.textContent = 'Connecting…';
       try {
@@ -91,9 +92,9 @@
         document.body.classList.remove('is-connect');
         lastOk = Date.now();
         draw(data);
-      } catch (e) { connect(e.message); }
+      } catch (e) { connect(e.message, typed); }
     };
-    (err ? f.url : (cfg.url ? f.token : f.url)).focus({ preventScroll: true });
+    if (!err) (cfg.url ? f.token : f.url).focus({ preventScroll: true });
   }
 
   document.addEventListener('click', ev => {
