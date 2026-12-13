@@ -41,7 +41,7 @@
     } catch (e) {
       if (!navigator.onLine) throw fail('offline', 'You are offline, so Studio could not check for changes.');
       if (e.name === 'AbortError') throw fail('slow', 'The sheet took longer than 25 seconds to answer. Try again in a minute.');
-      throw fail('network', 'Studio could not reach the HQ script. Check your connection, or that the script is still deployed.');
+      throw fail('network', 'Studio could not reach the HQ script. Check the address and your connection.');
     } finally { clearTimeout(timer); }
 
     let j;
