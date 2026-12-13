@@ -5,7 +5,7 @@
   const NETS = { yt: 'YT', ig: 'IG', tt: 'TT' };
 
   function frame(v) {
-    if (v.thumb) return '<img class="frame-img" src="' + esc(v.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">';
+    if (v.thumb) return '<img class="frame-img" src="' + esc(v.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">';
     const when = v.plannedPub ? M.shortDate(v.plannedPub) : 'No date yet';
     return '<div class="slate" aria-hidden="true"><span class="slate-code">' + esc(v.code) + '</span><span class="slate-when">' + esc(when) + '</span></div>';
   }
@@ -35,7 +35,8 @@
 
   function shortTile(s, i) {
     const nets = s.posts.map(p => '<span class="net net-' + p.st + '" title="' + M.NET[p.net] + ' ' + (p.st === 'sent' ? 'posted' : 'scheduled') + '">' + NETS[p.net] + '</span>').join('');
-    const img = s.thumb ? '<img src="' + esc(s.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="tile-blank">' + (i + 1) + '</span>';
+    // The number sits behind the picture, so a cover that fails to load still leaves a tidy tile.
+    const img = '<span class="tile-blank">' + (i + 1) + '</span>' + (s.thumb ? '<img src="' + esc(s.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '');
     const link = s.ytUrl ? ' href="' + esc(s.ytUrl) + '" target="_blank" rel="noopener"' : '';
     const tag = s.ytUrl ? 'a' : 'div';
     return '<li><' + tag + ' class="tile"' + link + '><span class="tile-img">' + img + '</span>' +

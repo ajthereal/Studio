@@ -62,8 +62,8 @@
         add(new Date(p.at), '<span class="it"><span class="mk ' + p.st + '"></span>' + (s.thumb ? '<img src="' + esc(s.thumb) + '" alt="">' : '') + '<span class="t">' + esc(s.title) + '</span></span>'); });
     });
   });
-  const top = d.videos[0];
-  document.getElementById('ask').innerHTML = esc(top.step.text) + '<small>' + top.code + ' ' + esc(top.title) + '</small>';
+  const first0 = d.videos[0];
+  document.getElementById('ask').innerHTML = esc(first0.step.text) + '<small>' + first0.code + ' ' + esc(first0.title) + '</small>';
   let start = M.mondayBefore(new Date('2026-12-01T12:00:00+07:00')); const out = [];
   for (let w = 0; w < 5; w++) {
     const days = []; let first, last;
