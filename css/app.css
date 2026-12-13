@@ -1,5 +1,5 @@
-:root {
 [hidden] { display: none !important; }
+:root {
   --paper: #ECEEF1; --card: #FFFFFF; --ink: #1B2430; --quiet: #5A6472; --line: #DCE0E6;
   --tally: #F2B705; --on-tally: #1B2430; --live: #D3261A; --queued: #2C64D6; --soft: #F4F5F7;
   --display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
