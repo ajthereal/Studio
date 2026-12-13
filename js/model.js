@@ -66,9 +66,18 @@
       v.step = nextStep(v, now);
     });
     const reels = items.filter(i => i.kind === 'reel').sort((a, b) => (b.pub || 0) - (a.pub || 0));
+    // Every short-form post, standalone reels and shorts cut from a video alike, for the Reels tab.
+    const clips = items.filter(i => i.kind === 'reel' || i.kind === 'short').map(c => {
+      c.from = c.parent && byKey[c.parent] ? byKey[c.parent].code : '';
+      c.when = c.nextPost || lastAt(c.posts) || c.pub;
+      c.step = reelStep(c, now);
+      return c;
+    });
+    const upcoming = clips.filter(c => c.state !== 'live').sort((a, b) => (a.nextPost || 0) - (b.nextPost || 0));
+    const posted = clips.filter(c => c.state === 'live').sort((a, b) => (b.when || 0) - (a.when || 0));
     // Order: what needs AJ soonest first, finished videos last.
     videos.sort((a, b) => (a.step.rank - b.step.rank) || ((a.step.due || 0) - (b.step.due || 0)) || ((b.pub || 0) - (a.pub || 0)));
-    return { videos: videos, reels: reels };
+    return { videos: videos, reels: reels, upcoming: upcoming, posted: posted };
   }
 
   // Exactly one next step per video. rank: 1 = needs AJ now, 2 = later, 3 = nothing to do.
@@ -100,6 +109,24 @@
     if (unsched) return { text: unsched + (unsched === 1 ? ' short not scheduled' : ' shorts not scheduled'), kind: 'todo', rank: 1, due: now };
     if (nextShort) return { text: 'All set. Next short goes out ' + rel(nextShort, now) + ', ' + time(nextShort), kind: 'calm', rank: 2, due: nextShort };
     return { text: 'Done. ' + fmtViews(v.views + v.shortViews) + ' views across the video and shorts', kind: 'done', rank: 3, due: null };
+  }
+
+  function lastAt(posts) { const p = posts.filter(x => x.st === 'sent').pop(); return p ? day(p.at) : null; }
+
+  // One next step per reel. A reel normally goes to Instagram, TikTok and YouTube.
+  function reelStep(c, now) {
+    const p = c.posts;
+    if (!p.length) return { text: 'Schedule it in Buffer', kind: 'todo' };
+    const next = p.find(x => x.st === 'scheduled');
+    if (next) {
+      const d = day(next.at);
+      return { text: (c.state === 'partly' ? 'Next: ' : 'Goes out ') + rel(d, now) + ', ' + time(d) + ' on ' + NET[next.net], kind: 'calm' };
+    }
+    const on = Object.keys(NET).filter(n => p.some(x => x.net === n));
+    const missing = Object.keys(NET).filter(n => on.indexOf(n) < 0);
+    const last = lastAt(p);
+    if (missing.length && last && now - last < 7 * 864e5) return { text: 'Not on ' + missing.map(n => NET[n]).join(' or ') + ' yet', kind: 'calm' };
+    return { text: 'Done. ' + fmtViews(c.views) + ' views', kind: 'done' };
   }
 
   g.StudioModel = { build, rel, nextStep, shortDate, time, fmtViews, mondayBefore, NET, ymd };

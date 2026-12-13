@@ -4,7 +4,29 @@
   const list = document.getElementById('list');
   const status = document.getElementById('status');
   const syncBtn = document.getElementById('sync');
-  let busy = false, lastOk = 0;
+  let busy = false, lastOk = 0, model = null;
+  let tab = location.hash === '#reels' ? 'reels' : 'videos';
+  const tabs = document.getElementById('tabs');
+
+  // Videos and Reels share one list. The tab lives in the address (#reels) so a refresh keeps it.
+  function show(m) {
+    if (m) model = m;
+    if (!model) return;
+    V.render(list, model, tab);
+    tabs.hidden = false;
+    tabs.querySelectorAll('[data-tab]').forEach(b => {
+      const on = b.dataset.tab === tab;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const n = b.dataset.tab === 'reels' ? model.upcoming.length + model.posted.length : model.videos.length;
+      b.querySelector('.count').textContent = n;
+    });
+  }
+  function setTab(t, keepScroll) {
+    tab = t;
+    history.replaceState(null, '', t === 'reels' ? '#reels' : location.pathname + location.search);
+    show();
+    if (!keepScroll) window.scrollTo(0, 0);
+  }
 
   function setStatus(html, isError) {
     status.innerHTML = html;
@@ -32,7 +54,7 @@
   }
 
   function draw(data) {
-    V.render(list, M.build(data.studio, data.pipeline, new Date()));
+    show(M.build(data.studio, data.pipeline, new Date()));
     const s = data.studioSync;
     const fresh = s && s.at ? ' Views and files as of ' + esc(when(String(s.at).replace(' ', 'T') + (String(s.at).length === 16 ? ':00+07:00' : ''))) + '.' : '';
     const extra = notes(data).map(esc).join(' ');
@@ -63,6 +85,7 @@
   function connect(err, typed) {
     const cfg = typed || D.config() || {};
     document.body.classList.add('is-connect');
+    tabs.hidden = true;
     list.innerHTML =
       '<form class="connect" id="cx" novalidate>' +
         '<h2>Connect Studio to HQ Data</h2>' +
@@ -102,6 +125,17 @@
     if (!a) return;
     if (a.dataset.act === 'connect') connect();
     if (a.dataset.act === 'back') { document.body.classList.remove('is-connect'); const c = D.cached(); if (c) draw(c); }
+    if (a.dataset.act === 'video') {
+      ev.preventDefault();
+      const key = a.getAttribute('href').slice(1);
+      setTab('videos', true);
+      const card = document.getElementById(key);
+      if (card) card.scrollIntoView({ block: 'start' });
+    }
+  });
+  tabs.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-tab]');
+    if (b && b.dataset.tab !== tab) setTab(b.dataset.tab);
   });
   syncBtn.onclick = () => { if (!document.body.classList.contains('is-connect')) sync(false); };
   document.getElementById('settings').onclick = () => connect();
@@ -115,7 +149,7 @@
     const sc = document.createElement('script');
     sc.src = 'design/mock-data.js';
     sc.onload = () => {
-      V.render(list, M.build(window.MOCK.studio, window.MOCK.pipeline, new Date(window.MOCK.now)));
+      show(M.build(window.MOCK.studio, window.MOCK.pipeline, new Date(window.MOCK.now)));
       setStatus('Sample data as of Mon 14 Dec, 07:00. <a href="./">Open live data</a>');
     };
     sc.onerror = () => setStatus('The sample data could not be loaded. Check your connection.', true);

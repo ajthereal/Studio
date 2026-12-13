@@ -1,4 +1,4 @@
-// Draws the video cards. Reads StudioModel output, writes HTML. Shared by the app and mockup A.
+// Draws the video cards and the reel cards. Reads StudioModel output, writes HTML. Shared by the app and mockup A.
 (function (g) {
   const M = g.StudioModel;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,18 +70,37 @@
       '<p class="meta">' + meta(v) + '</p>' + track(v) + links(v) + '</div></div>' + sv + '</article>';
   }
 
-  function reels(list) {
-    if (!list.length) return '';
-    return '<details class="reels"><summary>' + list.length + ' reels not tied to a long video</summary><ul class="reel-list">' +
-      list.map(r => '<li>' + (r.ytUrl ? '<a href="' + esc(r.ytUrl) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a>' : esc(r.title)) +
-        '<span>' + M.shortDate(r.pub) + ', ' + M.fmtViews(r.views) + ' views</span></li>').join('') + '</ul></details>';
+  // Reels tab: one card per reel or short, cover on the left, one line per network.
+  function postRow(p) {
+    const when = p.st === 'sent' ? 'Posted ' + M.shortDate(new Date(p.at)) : M.shortDate(new Date(p.at)) + ', ' + M.time(new Date(p.at));
+    const v = p.st === 'sent' && p.views != null && p.views !== '' ? '<span class="post-views">' + M.fmtViews(Number(p.views) || 0) + ' views</span>' : '';
+    const inner = '<span class="net net-' + p.st + '">' + NETS[p.net] + '</span><span class="post-when">' +
+      '<span class="sr">' + M.NET[p.net] + ', </span>' + when + '</span>' + v;
+    return '<li>' + (p.url ? '<a class="post" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<span class="post">' + inner + '</span>') + '</li>';
   }
 
-  function render(el, model) {
+  function reelCard(c) {
+    const cover = '<span class="reel-cover"><span class="tile-blank" aria-hidden="true">' + (NETS[(c.posts[0] || {}).net] || '') + '</span>' +
+      (c.thumb ? '<img src="' + esc(c.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+    const from = c.from ? '<a class="from" href="#' + esc(c.parent) + '" data-act="video">From ' + esc(c.from) + '</a>' : '';
+    const rows = c.posts.length ? '<ul class="posts">' + c.posts.map(postRow).join('') + '</ul>' : '<p class="meta">Not in Buffer yet</p>';
+    return '<article class="card reel is-' + c.step.kind + '">' +
+      '<p class="next"><span class="next-mark" aria-hidden="true"></span><span class="sr">Next step: </span>' + esc(c.step.text) + '</p>' +
+      '<div class="reel-body">' + cover + '<div class="reel-info"><h3>' + esc(c.title) + '</h3>' + from + rows + '</div></div></article>';
+  }
+
+  function reelsView(model) {
+    const sec = (title, list) => list.length ? '<h2 class="group">' + title + '</h2><div class="reel-grid">' + list.map(reelCard).join('') + '</div>' : '';
+    if (!model.upcoming.length && !model.posted.length) return '<p class="empty">No reels yet. Reels show here once they are in the studio tab of HQ Data.</p>';
+    return sec('Coming up', model.upcoming) + sec('Posted', model.posted);
+  }
+
+  function render(el, model, tab) {
+    if (tab === 'reels') { el.innerHTML = reelsView(model); return; }
     const active = model.videos.filter(v => v.step.rank < 3);
     const done = model.videos.filter(v => v.step.rank === 3);
     el.innerHTML = active.map(card).join('') +
-      (done.length ? '<h2 class="group">Finished</h2>' + done.map(card).join('') : '') + reels(model.reels);
+      (done.length ? '<h2 class="group">Finished</h2>' + done.map(card).join('') : '');
   }
 
   g.StudioView = { render, esc };
