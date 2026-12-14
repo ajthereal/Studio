@@ -116,6 +116,15 @@ a.post .post-when { text-decoration: underline; text-decoration-color: var(--lin
 .post-views { margin-left: auto; color: var(--quiet); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .empty { color: var(--quiet); }
 
+/* To record cards */
+.rec .next { padding: 10px 14px; font-size: 15px; }
+.rec-body { padding: 12px 14px 14px; }
+.rec-body h3 { margin: 0; font: 650 17px/1.3 var(--display); text-wrap: balance; }
+.rec-body .meta { margin-top: 4px; font-size: 14px; }
+.hook { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid var(--line); font-size: 15px; line-height: 1.4; }
+.rec-body .links { margin-top: 10px; }
+.group-note { margin: 6px 2px 0; color: var(--quiet); font-size: 14px; }
+
 /* Connect screen */
 .connect { max-width: 520px; margin: 8vh auto; padding: 24px; background: var(--card); border-radius: var(--r-card); border: 1px solid var(--line); }
 .connect h2 { font: 700 26px/1.1 var(--display); margin: 0 0 8px; }

@@ -1,6 +1,6 @@
 // Keeps the app shell on the phone so Studio opens offline with the last data it loaded.
 // Data from the HQ script is never cached here (the app keeps its own copy). Bump V when shell files change.
-const V = 'studio-2';
+const V = 'studio-3';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/model.js', 'js/view.js', 'js/data.js', 'js/app.js',
   'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

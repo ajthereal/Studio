@@ -95,7 +95,35 @@
     return sec('Coming up', model.upcoming) + sec('Posted', model.posted);
   }
 
+  // To record: one card per Notion script still waiting for its recording, soonest first.
+  function recCard(x) {
+    const kind = x.video ? 'YouTube video' : 'Reel';
+    const meta = x.pub ? kind + (x.video ? ', goes live ' : ', goes out ') + M.shortDate(x.pub) : kind + ', no date yet';
+    const out = ['<a href="' + esc(x.url) + '" target="_blank" rel="noopener">Script in Notion</a>'];
+    if (x.key) out.push('<a href="#' + esc(x.key) + '" data-act="video">Video card</a>');
+    return '<article class="card rec is-' + x.step.kind + '">' +
+      '<p class="next"><span class="next-mark" aria-hidden="true"></span><span class="sr">Next step: </span>' + esc(x.step.text) + '</p>' +
+      '<div class="rec-body"><h3>' + (x.code ? '<span class="code">' + esc(x.code) + '</span> ' : '') + esc(x.title) + '</h3>' +
+      '<p class="meta">' + esc(meta) + '</p>' + (x.hook ? '<p class="hook">' + esc(x.hook) + '</p>' : '') +
+      '<p class="links">' + out.join('') + '</p></div></article>';
+  }
+
+  function recordView(model) {
+    const list = model.record;
+    if (!list.length) return '<p class="empty">Nothing to record. Scripts show here once they are on Script Ready in Notion.</p>';
+    const pick = g => list.filter(x => x.group === g);
+    const passed = pick('passed').reverse();
+    const sec = (title, l, note) => l.length ? '<h2 class="group">' + title + '</h2>' + (note ? '<p class="group-note">' + note + '</p>' : '') +
+      '<div class="reel-grid">' + l.map(recCard).join('') + '</div>' : '';
+    const week = pick('week'), later = pick('later');
+    return (week.length || later.length ? '' : '<p class="empty">Nothing planned to record in the coming weeks.</p>') +
+      sec('Record this week', week) + sec('Later', later) +
+      sec('Date passed', passed, 'Still on Script Ready in Notion, but the planned day is over.') +
+      sec('No date yet', pick('nodate'));
+  }
+
   function render(el, model, tab) {
+    if (tab === 'record') { el.innerHTML = recordView(model); return; }
     if (tab === 'reels') { el.innerHTML = reelsView(model); return; }
     const active = model.videos.filter(v => v.step.rank < 3);
     const done = model.videos.filter(v => v.step.rank === 3);

@@ -77,7 +77,59 @@
     const posted = clips.filter(c => c.state === 'live').sort((a, b) => (b.when || 0) - (a.when || 0));
     // Order: what needs AJ soonest first, finished videos last.
     videos.sort((a, b) => (a.step.rank - b.step.rank) || ((a.step.due || 0) - (b.step.due || 0)) || ((b.pub || 0) - (a.pub || 0)));
-    return { videos: videos, reels: reels, upcoming: upcoming, posted: posted };
+    return { videos: videos, reels: reels, upcoming: upcoming, posted: posted, record: toRecord(pipeRows, items, now) };
+  }
+
+  // "Thu 10 Dec" from a Notion Record Batch like "Batch 3 · Thu 10 Dec", in the year that puts it nearest to now.
+  function batchDay(s, now) {
+    const m = /(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/.exec(s || '');
+    if (!m) return null;
+    const mon = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[2]) / 3 + 1;
+    const y = Number(ymd(now).slice(0, 4));
+    const at = yy => day(yy + '-' + String(mon).padStart(2, '0') + '-' + m[1].padStart(2, '0'));
+    return [y - 1, y, y + 1].map(at).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
+  }
+
+  // What still has to be recorded: Notion cards on Script Ready, unless Drive already has the raw file or it is out.
+  // Ordered by the day it has to be recorded. Old dates and missing dates go in their own groups at the end.
+  function toRecord(pipeRows, items, now) {
+    const today = day(ymd(now));
+    const byNotion = {};
+    items.forEach(i => { if (i.notionId) byNotion[i.notionId] = i; });
+    const out = [];
+    (pipeRows || []).forEach(r => {
+      if (r.st !== 'Script Ready' || (r.fmt !== 'YouTube' && r.fmt !== 'Reel')) return;
+      const s = byNotion[r.id];
+      if (s && ((s.files.raw || []).length || s.ytid || s.posts.length)) return;
+      const t = String(r.t || '');
+      const cut = t.indexOf(' · ');
+      const video = r.fmt === 'YouTube';
+      const pub = day(r.pub);
+      const onDay = /on the day/i.test(r.batch || '');
+      const batch = onDay ? null : batchDay(r.batch, now);
+      const x = {
+        id: r.id, video: video, key: s ? s.key : '', pub: pub, hook: r.hook || '',
+        code: cut > 0 ? t.slice(0, cut) : '', title: cut > 0 ? t.slice(cut + 3) : t,
+        url: r.url || 'https://www.notion.so/' + String(r.id).replace(/-/g, '')
+      };
+      if (!pub) { x.group = 'nodate'; x.step = { text: 'Give it a date in Notion', kind: 'calm' }; }
+      else if (pub < today) { x.group = 'passed'; x.step = { text: 'Give it a new date in Notion, or drop it', kind: 'calm' }; }
+      else {
+        // Long videos: raw file in Drive by the Monday before. Reels: on the day, at the batch, or the day before they go out.
+        const due = video ? mondayBefore(pub) : onDay ? pub : batch && batch >= today ? batch : new Date(pub.getTime() - 864e5);
+        const r2 = rel(due, now), late = due < today;
+        const by = r2 === 'today' || r2 === 'tomorrow' ? r2 : 'by ' + r2;
+        x.due = due;
+        x.step = video ? { text: late ? 'Record and upload, it was due ' + shortDate(due) : 'Record and upload ' + by, kind: late ? 'late' : 'todo' }
+          : onDay ? { text: r2 === 'today' ? 'Film it today' : r2 === 'tomorrow' ? 'Film it tomorrow, ' + shortDate(due) : 'Film it on the day, ' + r2, kind: 'todo' }
+          : batch && batch >= today ? { text: 'Record it in the ' + shortDate(batch) + ' batch', kind: 'todo' }
+          : { text: 'Record it ' + by, kind: 'todo' };
+        x.group = due - today < 7 * 864e5 ? 'week' : 'later';
+        if (x.group === 'later') x.step.kind = 'calm';
+      }
+      out.push(x);
+    });
+    return out.sort((a, b) => ((a.due || a.pub || 0) - (b.due || b.pub || 0)) || ((a.pub || 0) - (b.pub || 0)));
   }
 
   // Exactly one next step per video. rank: 1 = needs AJ now, 2 = later, 3 = nothing to do.

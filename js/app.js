@@ -5,10 +5,11 @@
   const status = document.getElementById('status');
   const syncBtn = document.getElementById('sync');
   let busy = false, lastOk = 0, model = null;
-  let tab = location.hash === '#reels' ? 'reels' : 'videos';
+  // To record is the first thing AJ sees. Videos and Reels live at #videos and #reels.
+  let tab = location.hash === '#reels' ? 'reels' : location.hash === '#videos' ? 'videos' : 'record';
   const tabs = document.getElementById('tabs');
 
-  // Videos and Reels share one list. The tab lives in the address (#reels) so a refresh keeps it.
+  // The tabs share one list. The tab lives in the address (#videos, #reels) so a refresh keeps it.
   function show(m) {
     if (m) model = m;
     if (!model) return;
@@ -17,13 +18,14 @@
     tabs.querySelectorAll('[data-tab]').forEach(b => {
       const on = b.dataset.tab === tab;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const n = b.dataset.tab === 'reels' ? model.upcoming.length + model.posted.length : model.videos.length;
+      const t = b.dataset.tab;
+      const n = t === 'reels' ? model.upcoming.length + model.posted.length : t === 'record' ? model.record.filter(x => x.group === 'week' || x.group === 'later').length : model.videos.length;
       b.querySelector('.count').textContent = n;
     });
   }
   function setTab(t, keepScroll) {
     tab = t;
-    history.replaceState(null, '', t === 'reels' ? '#reels' : location.pathname + location.search);
+    history.replaceState(null, '', t === 'record' ? location.pathname + location.search : '#' + t);
     show();
     if (!keepScroll) window.scrollTo(0, 0);
   }
